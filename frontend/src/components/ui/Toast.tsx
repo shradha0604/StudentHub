@@ -42,7 +42,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               initial={{ opacity: 0, y: 20, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
-              className="pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 bg-[#FCFAF7] border-l-4 border-accent text-text rounded-[10px] shadow-lg border border-border/80 max-w-sm w-[320px] font-sans text-xs"
+              className="pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 bg-card border border-border border-l-4 border-l-accent text-text rounded-[10px] shadow-md max-w-sm w-[calc(100vw-3rem)] sm:w-[320px] font-sans text-xs"
             >
               <div className="flex items-center gap-2.5">
                 <Info className="w-4.5 h-4.5 text-accent flex-shrink-0" />
@@ -50,7 +50,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               </div>
               <button
                 onClick={() => removeToast(toast.id)}
-                className="text-text/40 hover:text-primary transition-colors focus:outline-none p-0.5 rounded-md hover:bg-background"
+                className="text-text-secondary hover:text-primary transition-colors focus:outline-none p-0.5 rounded-md hover:bg-background cursor-pointer"
                 aria-label="Dismiss toast"
               >
                 <X className="w-3.5 h-3.5" />

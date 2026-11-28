@@ -1,250 +1,397 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { Search, Bell, Menu, Compass, Sun, Moon, User, LogOut, Settings as SettingsIcon, BookOpenCheck } from 'lucide-react'
+import { useNavigate, Link, NavLink, useLocation } from 'react-router-dom'
+import {
+  Search,
+  Menu,
+  Sun,
+  Moon,
+  LogOut,
+  LogIn,
+  Settings as SettingsIcon,
+  ChevronDown,
+  GraduationCap,
+} from 'lucide-react'
 import { useToast } from '../ui/Toast'
 import { useSearch } from '../../context/SearchContext'
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from '../../context/AuthContext'
+import { PRIMARY_NAV_ITEMS, STUDY_TOOLS_ITEMS } from './navigation'
 
 interface NavbarProps {
-  onToggleSidebar: () => void
+  isDrawerOpen: boolean
+  onOpenDrawer: () => void
+  darkMode: boolean
+  onToggleDarkMode: () => void
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  isDrawerOpen,
+  onOpenDrawer,
+  darkMode,
+  onToggleDarkMode,
+}) => {
   const { showToast } = useToast()
   const { searchQuery, setSearchQuery } = useSearch()
   const navigate = useNavigate()
-  const { user, logout, loading } = useAuth();
+  const location = useLocation()
+  const { user, logout, loading } = useAuth()
 
-  const [showNotifications, setShowNotifications] = useState(false)
+  const [showStudyTools, setShowStudyTools] = useState(false)
   const [showUserMenu, setShowUserMenu] = useState(false)
-  const bellRef = useRef<HTMLDivElement>(null)
-  const userRef = useRef<HTMLDivElement>(null)
 
-  const [darkMode, setDarkMode] = useState(() => {
-    const saved = localStorage.getItem('theme')
-    if (saved) return saved === 'dark'
-    return document.documentElement.classList.contains('dark')
-  })
+  const toolsMenuRef = useRef<HTMLDivElement>(null)
+  const toolsTriggerRef = useRef<HTMLButtonElement>(null)
+  const toolsItemRefs = useRef<(HTMLAnchorElement | null)[]>([])
+  const userMenuRef = useRef<HTMLDivElement>(null)
 
-  // Sync Dark Mode state to root element
+  const isStudyToolActive = STUDY_TOOLS_ITEMS.some(
+    (item) => location.pathname === item.path
+  )
+
+  // Close menus on route change
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark')
-      localStorage.setItem('theme', 'dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-      localStorage.setItem('theme', 'light')
-    }
-  }, [darkMode])
+    setShowStudyTools(false)
+    setShowUserMenu(false)
+  }, [location.pathname])
 
-  // Handle outside clicks to close dropdowns
+  // Handle outside clicks and Escape key
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (bellRef.current && !bellRef.current.contains(event.target as Node)) {
-        setShowNotifications(false)
+      if (
+        toolsMenuRef.current &&
+        !toolsMenuRef.current.contains(event.target as Node)
+      ) {
+        setShowStudyTools(false)
       }
-      if (userRef.current && !userRef.current.contains(event.target as Node)) {
+      if (
+        userMenuRef.current &&
+        !userMenuRef.current.contains(event.target as Node)
+      ) {
         setShowUserMenu(false)
       }
     }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (showStudyTools) {
+          setShowStudyTools(false)
+          toolsTriggerRef.current?.focus()
+        }
+        if (showUserMenu) {
+          setShowUserMenu(false)
+        }
+      }
+    }
+
     document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [showStudyTools, showUserMenu])
 
-  const sampleNotifications = [
-    { id: '1', title: 'Upcoming Study Session', desc: 'DBMS quiz prep starts in 30 minutes.', time: '10m ago', unread: true },
-    { id: '2', title: 'Quiz Completed', desc: 'Virtual Memory quiz stamp: Stamped with A!', time: '2h ago', unread: true },
-    { id: '3', title: 'Assignment Reminder', desc: 'Syllabus CS-304 outline draft due tomorrow.', time: '5h ago', unread: false },
-    { id: '4', title: 'Recommended Reading', desc: 'Read Chapter 5: TCP Congestion Control.', time: '1d ago', unread: false },
-  ]
-
-  const handleLogout = () => {
-    logout();
-
-    showToast("Logged out successfully.");
-
-    navigate("/login");
+  const handleToolsTriggerKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>
+  ) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setShowStudyTools(true)
+      requestAnimationFrame(() => {
+        toolsItemRefs.current[0]?.focus()
+      })
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setShowStudyTools(true)
+      requestAnimationFrame(() => {
+        toolsItemRefs.current[STUDY_TOOLS_ITEMS.length - 1]?.focus()
+      })
+    }
   }
 
-  const handleProfileClick = () => {
-    showToast('Profile credentials portal is active.')
+  const handleToolsItemKeyDown = (
+    event: React.KeyboardEvent<HTMLAnchorElement>,
+    index: number
+  ) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      const next = (index + 1) % STUDY_TOOLS_ITEMS.length
+      toolsItemRefs.current[next]?.focus()
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      const prev =
+        (index - 1 + STUDY_TOOLS_ITEMS.length) % STUDY_TOOLS_ITEMS.length
+      toolsItemRefs.current[prev]?.focus()
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      toolsItemRefs.current[0]?.focus()
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      toolsItemRefs.current[STUDY_TOOLS_ITEMS.length - 1]?.focus()
+    }
+  }
+
+  const handleLogout = () => {
+    logout()
     setShowUserMenu(false)
+    showToast('Logged out successfully.')
+    navigate('/login')
   }
 
   const getInitials = (name: string) => {
-  return name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-};
-  if (loading) {
-  return null;
-}
+    const parts = name.trim().split(/\s+/).filter(Boolean)
+    if (parts.length === 0) return 'S'
+    return parts
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase()
+  }
+
+  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `px-3 py-1.5 rounded-[8px] text-xs font-sans transition-colors whitespace-nowrap ${
+      isActive
+        ? 'bg-secondary/20 text-primary font-semibold'
+        : 'text-text-secondary hover:text-text hover:bg-secondary/10 font-medium'
+    }`
 
   return (
-    <header className="sticky top-0 z-20 h-16 w-full border-b border-border bg-card/95 backdrop-blur-md px-6 flex items-center justify-between">
-      {/* Left items: Toggle menu & title info */}
-      <div className="flex items-center gap-3">
-        <button
-          onClick={onToggleSidebar}
-          className="lg:hidden p-2 -ml-2 text-text/60 hover:text-primary transition-colors focus:outline-none cursor-pointer"
-          aria-label="Toggle Sidebar"
-        >
-          <Menu className="w-5 h-5" />
-        </button>
-        
-        <div className="hidden sm:flex items-center gap-2 text-[10px] font-bold text-text/55 tracking-wider uppercase font-sans">
-          <Compass className="w-4 h-4 text-primary animate-spin-slow" />
-          <span>Library System Connected</span>
-        </div>
-      </div>
-
-      {/* Middle: Library Catalog Search Bar */}
-      <div className="flex-grow max-w-md mx-6">
-        <div className="relative flex items-center w-full">
-          <span className="absolute left-3.5 text-text/40">
-            <Search className="w-4 h-4" />
-          </span>
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search catalog, notes, flashcards, or planner..."
-            className="w-full pl-10 pr-4 py-2 text-xs bg-background border border-border text-text rounded-[10px] focus:outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/25 placeholder:text-text/40 font-sans transition-all duration-150"
-          />
-        </div>
-      </div>
-
-      {/* Right items: Notifications & User profile */}
-      <div className="flex items-center gap-4">
-        
-        {/* Notification Bell Dropdown Container */}
-        <div className="relative" ref={bellRef}>
-          <button 
-            onClick={() => setShowNotifications(!showNotifications)}
-            className="relative p-2 text-text/60 hover:text-primary transition-colors focus:outline-none cursor-pointer"
-            aria-label="View notifications"
+    <header className="sticky top-0 z-30 w-full border-b border-border bg-background/95 backdrop-blur-md">
+      <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        {/* LEFT: Mobile/Tablet Menu Trigger & Editorial Brand */}
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onOpenDrawer}
+            className="lg:hidden p-2 -ml-2 rounded-[8px] text-text-secondary hover:text-primary hover:bg-card transition-colors focus:outline-none focus:ring-2 focus:ring-secondary/50 cursor-pointer"
+            aria-label="Open navigation menu"
+            aria-expanded={isDrawerOpen}
           >
-            <Bell className="w-4 h-4" />
-            <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-accent rounded-full"></span>
+            <Menu className="w-5 h-5" />
           </button>
 
-          {showNotifications && (
-            <div className="absolute right-0 mt-3 w-80 bg-card border border-border rounded-[10px] shadow-lg py-2 z-30 font-sans text-xs">
-              <div className="px-4 py-2 border-b border-border/60 flex items-center justify-between">
-                <span className="font-bold text-text">Notifications</span>
-                <span className="text-[10px] text-accent font-semibold">2 New</span>
+          <Link
+            to="/dashboard"
+            className="flex items-center gap-2.5 group min-w-0"
+          >
+            <div className="h-8 w-8 rounded-[8px] bg-primary text-white flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105">
+              <GraduationCap className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="block font-serif font-bold text-base tracking-tight text-text leading-none">
+                StudentHub
+              </span>
+              <span className="hidden sm:block text-[10px] font-sans text-text-secondary mt-0.5 truncate">
+                Your Personal Learning Library
+              </span>
+            </div>
+          </Link>
+        </div>
+
+        {/* CENTER: Desktop Top Navigation */}
+        <nav
+          className="hidden lg:flex items-center gap-1"
+          aria-label="Primary library navigation"
+        >
+          {PRIMARY_NAV_ITEMS.map((item) => (
+            <NavLink key={item.path} to={item.path} className={navLinkClass}>
+              {item.name}
+            </NavLink>
+          ))}
+
+          {/* Study Tools Accessible Dropdown */}
+          <div className="relative" ref={toolsMenuRef}>
+            <button
+              ref={toolsTriggerRef}
+              type="button"
+              onClick={() => setShowStudyTools((prev) => !prev)}
+              onKeyDown={handleToolsTriggerKeyDown}
+              aria-haspopup="menu"
+              aria-expanded={showStudyTools}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-xs font-sans transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-secondary/50 whitespace-nowrap ${
+                isStudyToolActive || showStudyTools
+                  ? 'bg-secondary/20 text-primary font-semibold'
+                  : 'text-text-secondary hover:text-text hover:bg-secondary/10 font-medium'
+              }`}
+            >
+              <span>Study Tools</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                  showStudyTools ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {showStudyTools && (
+              <div
+                role="menu"
+                aria-label="Study Tools"
+                className="absolute left-0 mt-2 w-64 bg-card border border-border rounded-[10px] shadow-sm py-1.5 z-40"
+              >
+                {STUDY_TOOLS_ITEMS.map((item, idx) => {
+                  const Icon = item.icon
+                  const isActive = location.pathname === item.path
+                  return (
+                    <NavLink
+                      key={item.path}
+                      ref={(el) => {
+                        toolsItemRefs.current[idx] = el
+                      }}
+                      to={item.path}
+                      role="menuitem"
+                      onClick={() => setShowStudyTools(false)}
+                      onKeyDown={(e) => handleToolsItemKeyDown(e, idx)}
+                      className={`flex items-start gap-3 px-3.5 py-2.5 text-xs font-sans transition-colors focus:outline-none focus:bg-secondary/15 ${
+                        isActive
+                          ? 'bg-secondary/15 text-primary font-semibold'
+                          : 'text-text hover:bg-background/80'
+                      }`}
+                    >
+                      <Icon
+                        className={`w-4 h-4 mt-0.5 flex-shrink-0 ${
+                          isActive ? 'text-primary' : 'text-text-secondary'
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <span className="block leading-tight">{item.name}</span>
+                        {item.description && (
+                          <span className="block text-[10px] text-text-secondary font-normal mt-0.5">
+                            {item.description}
+                          </span>
+                        )}
+                      </div>
+                    </NavLink>
+                  )
+                })}
               </div>
-              <div className="max-h-64 overflow-y-auto divide-y divide-border/40">
-                {sampleNotifications.map((notif) => (
-                  <div key={notif.id} className={`p-3.5 hover:bg-background/40 transition-colors flex gap-2.5 items-start ${notif.unread ? 'bg-secondary/5' : ''}`}>
-                    <div className="mt-0.5">
-                      <BookOpenCheck className={`w-3.5 h-3.5 ${notif.unread ? 'text-primary' : 'text-text/40'}`} />
-                    </div>
-                    <div className="space-y-0.5 flex-1">
-                      <p className={`font-semibold text-text leading-tight ${notif.unread ? 'font-bold' : ''}`}>
-                        {notif.title}
+            )}
+          </div>
+        </nav>
+
+        {/* RIGHT: Search, Theme Toggle, User Menu */}
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          {/* Global Search Input (desktop & tablet) */}
+          <div className="hidden md:flex items-center relative w-48 xl:w-60">
+            <Search className="w-3.5 h-3.5 text-text-secondary absolute left-3 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search library..."
+              aria-label="Search library catalog"
+              className="w-full pl-9 pr-3 py-1.5 text-xs bg-card border border-border text-text rounded-[8px] focus:outline-none focus:border-primary focus:ring-1 focus:ring-secondary/40 placeholder:text-text-secondary/70 font-sans"
+            />
+          </div>
+
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={onToggleDarkMode}
+            className="p-2 rounded-[8px] text-text-secondary hover:text-primary hover:bg-card transition-colors focus:outline-none focus:ring-2 focus:ring-secondary/50 cursor-pointer"
+            aria-label={
+              darkMode ? 'Switch to light mode' : 'Switch to dark mode'
+            }
+            title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {darkMode ? (
+              <Moon className="w-4 h-4" />
+            ) : (
+              <Sun className="w-4 h-4" />
+            )}
+          </button>
+
+          <div className="h-5 w-px bg-border hidden sm:block" />
+
+          {/* User Profile / Session Dropdown */}
+          <div className="relative" ref={userMenuRef}>
+            {loading ? (
+              <div
+                className="h-8 w-8 rounded-[8px] border border-border bg-card animate-pulse"
+                aria-label="Loading account"
+              />
+            ) : user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowUserMenu((prev) => !prev)}
+                  aria-haspopup="menu"
+                  aria-expanded={showUserMenu}
+                  aria-label="Open account menu"
+                  className="flex items-center gap-2.5 cursor-pointer rounded-[8px] p-1 hover:bg-card transition-colors focus:outline-none focus:ring-2 focus:ring-secondary/50"
+                >
+                  <div className="hidden xl:block text-right">
+                    <p className="text-xs font-semibold text-text leading-tight">
+                      {user.full_name}
+                    </p>
+                    {user.course && (
+                      <p className="text-[10px] text-text-secondary font-medium">
+                        {user.course}
                       </p>
-                      <p className="text-[10px] text-text/60 leading-normal">{notif.desc}</p>
-                      <p className="text-[9px] text-text/40">{notif.time}</p>
-                    </div>
-                    {notif.unread && (
-                      <div className="w-1.5 h-1.5 bg-primary rounded-full mt-1.5 flex-shrink-0" />
                     )}
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+                  <div className="h-8 w-8 rounded-[8px] border border-secondary/40 bg-secondary/15 text-primary font-bold text-xs flex items-center justify-center">
+                    {getInitials(user.full_name)}
+                  </div>
+                </button>
 
-        {/* Theme Toggle Button (Main Navbar) */}
-        <button
-          onClick={() => setDarkMode(!darkMode)}
-          className="p-2 text-text/60 hover:text-primary transition-colors focus:outline-none cursor-pointer"
-          aria-label="Toggle theme"
-        >
-          {darkMode ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-        </button>
+                {showUserMenu && (
+                  <div
+                    role="menu"
+                    aria-label="Account menu"
+                    className="absolute right-0 mt-2 w-60 bg-card border border-border rounded-[10px] shadow-sm py-1.5 z-40 font-sans text-xs divide-y divide-border/70"
+                  >
+                    <div className="px-4 py-2.5">
+                      <p className="font-semibold text-text truncate">
+                        {user.full_name}
+                      </p>
+                      <p className="text-[10px] text-text-secondary truncate">
+                        {user.email}
+                      </p>
+                      {(user.college_name || user.year_of_study) && (
+                        <p className="text-[10px] text-text-secondary/80 mt-0.5 truncate">
+                          {[user.course, user.year_of_study]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
+                    </div>
 
-        <div className="h-px w-4 bg-border/60"></div>
+                    <div className="py-1">
+                      <Link
+                        to="/settings"
+                        role="menuitem"
+                        onClick={() => setShowUserMenu(false)}
+                        className="w-full text-left px-4 py-2 hover:bg-background text-text hover:text-primary transition-colors flex items-center gap-2.5"
+                      >
+                        <SettingsIcon className="w-3.5 h-3.5 text-text-secondary" />
+                        <span>Preferences</span>
+                      </Link>
+                    </div>
 
-        {/* User Card & Dropdown */}
-        <div className="relative" ref={userRef}>
-          <div 
-            onClick={() => setShowUserMenu(!showUserMenu)}
-            className="flex items-center gap-2.5 cursor-pointer select-none"
-          >
-            <div className="hidden md:block text-right">
-            <p className="text-xs font-semibold text-text leading-tight">
-                      {user?.full_name ?? "Student"}
-            </p>              
-            <p className="text-[10px] text-text/45 font-medium">
-                      {user?.course ?? "Student"}
-            </p>       
+                    <div className="py-1">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleLogout}
+                        className="w-full text-left px-4 py-2 hover:bg-red-500/10 text-red-600 dark:text-red-400 transition-colors flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>Logout</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-border bg-card text-xs font-sans font-semibold text-text hover:border-primary/50 hover:text-primary transition-colors"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Sign In</span>
+              </Link>
+            )}
           </div>
-            <div className="h-8 w-8 rounded-[10px] border border-secondary/50 bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shadow-sm">
-              {getInitials(user?.full_name || "Student")}
-            </div>
-          </div>
-
-          {showUserMenu && (
-            <div className="absolute right-0 mt-3 w-56 bg-card border border-border rounded-[10px] shadow-lg py-1.5 z-30 font-sans text-xs divide-y divide-border/40">
-              {/* Profile details preview */}
-              <div className="px-4 py-2.5 bg-background/30">
-                <p className="font-bold text-text">{user?.full_name ?? "Student"}</p>
-                <p className="text-[10px] text-text/50">{user?.email ?? "student@studenthub-ai.edu"}</p>
-              </div>
-
-              {/* Action items */}
-              <div className="py-1">
-                <button
-                  onClick={handleProfileClick}
-                  className="w-full text-left px-4 py-2 hover:bg-background/60 text-text/80 hover:text-primary transition-colors flex items-center gap-2.5 cursor-pointer"
-                >
-                  <User className="w-3.5 h-3.5" />
-                  <span>Profile</span>
-                </button>
-                <Link
-                  to="/settings"
-                  onClick={() => setShowUserMenu(false)}
-                  className="w-full text-left px-4 py-2 hover:bg-background/60 text-text/80 hover:text-primary transition-colors flex items-center gap-2.5 cursor-pointer block"
-                >
-                  <SettingsIcon className="w-3.5 h-3.5" />
-                  <span>Settings</span>
-                </Link>
-              </div>
-
-              {/* Dark mode switcher option */}
-              <div className="px-4 py-2 flex items-center justify-between text-text/80">
-                <span className="flex items-center gap-2.5">
-                  {darkMode ? <Moon className="w-3.5 h-3.5 text-primary" /> : <Sun className="w-3.5 h-3.5 text-primary" />}
-                  <span>Dark Mode</span>
-                </span>
-                <button
-                  onClick={() => setDarkMode(!darkMode)}
-                  className={`w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer focus:outline-none ${darkMode ? 'bg-primary' : 'bg-border'}`}
-                  aria-label="Toggle theme"
-                >
-                  <div className={`w-4 h-4 rounded-full bg-white shadow-sm transform transition-transform ${darkMode ? 'translate-x-4' : 'translate-x-0'}`} />
-                </button>
-              </div>
-
-              {/* Logout button */}
-              <div className="py-1">
-                <button
-                  onClick={handleLogout}
-                  className="w-full text-left px-4 py-2 hover:bg-red-500/10 text-red-500 transition-colors flex items-center gap-2.5 cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Logout</span>
-                </button>
-              </div>
-            </div>
-          )}
         </div>
-
       </div>
     </header>
   )

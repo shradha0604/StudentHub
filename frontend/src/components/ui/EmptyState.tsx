@@ -23,7 +23,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     description.toLowerCase().includes('find')
 
   return (
-    <Card className="flex flex-col items-center justify-center p-12 text-center border-dashed bg-background/25">
+    <Card className="flex flex-col items-center justify-center px-6 py-10 sm:p-12 text-center border-dashed border-border bg-card/65">
       
       {/* Quill Mascot illustration */}
       <QuillMascot
@@ -36,14 +36,14 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         {title}
       </CardTitle>
       
-      <CardDescription className="max-w-xs text-xs text-text/50 font-sans leading-relaxed mb-6">
+      <CardDescription className="max-w-sm text-xs text-text-secondary font-sans leading-relaxed mb-6">
         {description}
       </CardDescription>
 
       {actionLabel && onAction && (
         <button
           onClick={onAction}
-          className="px-4 py-2 bg-primary hover:bg-primary/90 text-white font-sans text-xs font-semibold rounded-[10px] shadow-sm transition-all duration-200 cursor-pointer"
+          className="px-4 py-2 bg-primary hover:bg-primary/90 text-white font-sans text-xs font-semibold rounded-[10px] shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-secondary/50 cursor-pointer"
         >
           {actionLabel}
         </button>

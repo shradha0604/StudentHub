@@ -19,14 +19,14 @@ export const Loading: React.FC<LoadingProps> = ({ message = 'Searching the libra
         style={{ perspective: '400px' }}
       >
         {/* Left Page (Static Back) */}
-        <div className="absolute left-0 top-0 w-8 h-full bg-[#FAF6F0] border border-border border-r-0 rounded-l-[4px] shadow-xs origin-right" />
+        <div className="absolute left-0 top-0 w-8 h-full bg-card border border-border border-r-0 rounded-l-[4px] shadow-xs origin-right" />
         
         {/* Right Page (Static Back) */}
-        <div className="absolute right-0 top-0 w-8 h-full bg-[#FAF6F0] border border-border border-l-0 rounded-r-[4px] shadow-xs origin-left" />
+        <div className="absolute right-0 top-0 w-8 h-full bg-card border border-border border-l-0 rounded-r-[4px] shadow-xs origin-left" />
         
         {/* Flipping Page (Centered) */}
         <motion.div
-          className="absolute right-0 top-0 w-8 h-full bg-[#FAF6F0] border border-border border-l-0 rounded-r-[4px] shadow-sm origin-left"
+          className="absolute right-0 top-0 w-8 h-full bg-card border border-border border-l-0 rounded-r-[4px] shadow-sm origin-left"
           style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
           animate={{
             rotateY: [0, -180],
@@ -39,13 +39,13 @@ export const Loading: React.FC<LoadingProps> = ({ message = 'Searching the libra
         />
 
         {/* Book Spine Center Line */}
-        <div className="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px bg-primary/20 shadow-xs z-10" />
+        <div className="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px bg-primary/25 shadow-xs z-10" />
       </div>
 
       {/* Message */}
       <div className="space-y-1">
         <motion.p
-          className="text-[11px] font-serif italic text-text/60"
+          className="text-[11px] font-serif italic text-text-secondary"
           animate={{ opacity: [0.5, 1, 0.5] }}
           transition={{ repeat: Infinity, duration: 1.8, ease: 'easeInOut' }}
         >
