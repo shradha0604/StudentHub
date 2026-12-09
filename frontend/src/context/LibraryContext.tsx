@@ -1,6 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { libraryMockService } from '../services/libraryMockService'
+import { libraryApiService } from '../services/libraryApiService'
+import { getLibraryService() } from '../services/getLibraryService()'
+
+const getLibraryService = () =>
+  localStorage.getItem('token') ? libraryApiService : getLibraryService()
 import type {
   CreateBookInput,
   CreateNoteInput,
@@ -49,7 +53,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setLoading(true)
     setError(null)
     try {
-      const snapshot = await libraryMockService.fetchLibrary()
+      const snapshot = await getLibraryService().fetchLibrary()
       setBooks(snapshot.books)
       setNotes(snapshot.notes)
       setResources(snapshot.resources)
@@ -72,14 +76,14 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [reloadLibrary])
 
   const addBook = useCallback(async (input: CreateBookInput) => {
-    const created = await libraryMockService.createBook(input)
+    const created = await getLibraryService().createBook(input)
     setBooks((prev) => [created, ...prev])
     setActiveBookId((prev) => prev ?? created.id)
     return created
   }, [])
 
   const updateBook = useCallback(async (id: string, input: UpdateBookInput) => {
-    const updated = await libraryMockService.updateBook(id, input)
+    const updated = await getLibraryService().updateBook(id, input)
     setBooks((prev) => prev.map((book) => (book.id === id ? updated : book)))
     return updated
   }, [])
@@ -92,7 +96,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   )
 
   const deleteBook = useCallback(async (id: string) => {
-    await libraryMockService.removeBook(id)
+    await getLibraryService().removeBook(id)
     setBooks((prev) => {
       const remaining = prev.filter((book) => book.id !== id)
       setActiveBookId((curr) => (curr === id ? remaining[0]?.id ?? null : curr))
@@ -107,13 +111,13 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [])
 
   const addNote = useCallback(async (input: CreateNoteInput) => {
-    const created = await libraryMockService.createNote(input)
+    const created = await getLibraryService().createNote(input)
     setNotes((prev) => [created, ...prev])
     return created
   }, [])
 
   const updateNote = useCallback(async (id: string, input: UpdateNoteInput) => {
-    const updated = await libraryMockService.updateNote(id, input)
+    const updated = await getLibraryService().updateNote(id, input)
     setNotes((prev) => prev.map((note) => (note.id === id ? updated : note)))
     return updated
   }, [])
@@ -128,18 +132,18 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   )
 
   const deleteNote = useCallback(async (id: string) => {
-    await libraryMockService.removeNote(id)
+    await getLibraryService().removeNote(id)
     setNotes((prev) => prev.filter((note) => note.id !== id))
   }, [])
 
   const addResource = useCallback(async (input: CreateResourceInput) => {
-    const created = await libraryMockService.createResource(input)
+    const created = await getLibraryService().createResource(input)
     setResources((prev) => [created, ...prev])
     return created
   }, [])
 
   const deleteResource = useCallback(async (id: string) => {
-    await libraryMockService.removeResource(id)
+    await getLibraryService().removeResource(id)
     setResources((prev) => prev.filter((res) => res.id !== id))
   }, [])
 
@@ -147,7 +151,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setLoading(true)
     setError(null)
     try {
-      const snapshot = await libraryMockService.resetDemoData()
+      const snapshot = await getLibraryService().resetDemoData()
       setBooks(snapshot.books)
       setNotes(snapshot.notes)
       setResources(snapshot.resources)
@@ -167,7 +171,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setActiveBookId,
         loading,
         error,
-        isMockMode: true,
+        isMockMode: !localStorage.getItem('token'),
         reloadLibrary,
         addBook,
         updateBook,
