@@ -14,11 +14,13 @@ from fastapi.responses import JSONResponse
 from app.routers import dashboard
 from app.config import settings
 from app.models.chat_model import ChatMessage
+from app.models import library_model  # noqa: F401
 from app.models.response_models import ErrorResponse
 from app.routers import (
     assignment,
     chat,
     flashcards,
+    library,
     planner,
     quiz,
     summarize,
@@ -60,6 +62,7 @@ app.include_router(assignment.router)
 app.include_router(flashcards.router)
 app.include_router(auth.router)
 app.include_router(dashboard.router)
+app.include_router(library.router)
 
 # ----------------------------------------------------------------------
 # Global exception handlers
